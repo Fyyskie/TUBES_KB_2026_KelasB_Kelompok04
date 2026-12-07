@@ -298,45 +298,74 @@ st.sidebar.markdown("""
 # 1. OVERVIEW
 # ==========================================
 if menu == "1. Overview":
+    # 1. BAGIAN ATAS: JUDUL
     st.title("Prediksi Emisi Gas Turbin (CO & NOx)")
-    st.caption("Pendekatan Hybrid: Genetic Algorithm, PSO, Neural Network & Fuzzy Logic")
+    st.caption("Optimasi Fitur dengan Genetic Algorithm, Tuning Neural Network dengan PSO, dan Klasifikasi Fuzzy Logic")
     st.divider()
 
-    col1, col2 = st.columns(2)
-    with col1:
-        st.markdown("### Informasi Proyek")
-        st.write(
-            "**Topik:** Prediksi emisi karbon monoksida (CO) dan nitrogen oksida (NOx) "
-            "pada pembangkit listrik turbin gas berdasarkan 9 parameter sensor operasional."
-        )
-        st.write(
-            "**Sumber Dataset:** UCI Machine Learning Repository — *Gas Turbine CO and NOx Emission Data Set* "
-            "(digabungkan dari periode 2011–2015)."
-        )
-        st.write(
-            "**Tujuan:** Mengoptimalkan seleksi fitur sensor menggunakan GA, melakukan *tuning hyperparameter* "
-            "Neural Network menggunakan PSO, serta memberikan klasifikasi/keputusan tingkat emisi menggunakan Fuzzy Inference."
-        )
+    # 2. BAGIAN TENGAH ATAS: ANGGOTA KELOMPOK (BERJEJER 4 KOLOM)
+    st.markdown("<h3 style='text-align: center; margin-bottom: 20px;'>ANGGOTA TIM KELOMPOK 04</h3>", unsafe_allow_html=True)
 
-    with col2:
-        st.markdown("### Anggota Kelompok 04")
-        st.markdown(
-            """
-- **Anggota 1:** AZKA BRAMANTYO FATHORIQ ALGIFARI (NIM 04241015)
-- **Anggota 2:** ABDUL KAHFI (NIM 04231001)
-- **Anggota 3:** DAFA VIERI RISKY FITRAH (NIM 04231016)
-- **Anggota 4:** YOGI LAMBANG PRATAMA (NIM 04231091)
-            """
-        )
+    anggota = [
+        {"nama": "Azka Bramantyo Fathoriq Algifari", "nim": "04241015"},
+        {"nama": "Abdul Kahfi", "nim": "04231001"},
+        {"nama": "Dafa Vieri Risky Fitrah", "nim": "04231016"},
+        {"nama": "Yogi Lambang Pratama", "nim": "04231091"},
+    ]
 
+    cols = st.columns(4)
+    for col, mhs in zip(cols, anggota):
+        with col:
+            st.markdown(
+                f"""
+                <div style="
+                    border: 1px solid #CBD5E1;
+                    border-radius: 12px;
+                    padding: 18px 12px;
+                    text-align: center;
+                    height: 100%;
+                ">
+                    <div style="font-weight: 700; font-size: 15px; margin-bottom: 6px;">
+                        {mhs['nama']}
+                    </div>
+                    <div style="font-size: 14px; opacity: 0.8;">
+                        ({mhs['nim']})
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
     st.divider()
-    st.markdown("### Diagram Alur Sistem")
-    st.code(
-        "Dataset UCI (9 Sensor) ──► EDA & Preprocessing ──► GA (Seleksi Fitur) "
-        "──► PSO (Tuning NN) ──► Neural Network (Prediksi CO & NOx) "
-        "──► Fuzzy Inference (Keputusan Tingkat Emisi)",
-        language="text"
+
+    # 3. BAGIAN TENGAH BAWAH: INFORMASI PROYEK
+    st.subheader("Informasi Proyek")
+    st.write(
+        "**Topik:** Prediksi emisi karbon monoksida (CO) dan nitrogen oksida (NOx) "
+        "pada pembangkit listrik turbin gas berdasarkan 9 parameter sensor operasional."
     )
+    st.write(
+        "**Sumber Dataset:** UCI Machine Learning Repository — *Gas Turbine CO and NOx Emission Data Set* "
+        "(digabungkan dari periode 2011–2015)."
+    )
+    st.write(
+        "**Tujuan:** Memilih fitur sensor terbaik menggunakan Genetic Algorithm (GA), mencari parameter optimal "
+        "Neural Network dengan Particle Swarm Optimization (PSO), serta mengklasifikasikan tingkat risiko emisi memakai Fuzzy Inference."
+    )
+    st.divider()
+
+    # 4. BAGIAN PALING BAWAH: DIAGRAM ALUR SISTEM
+    st.subheader("Diagram Alur Sistem")
+    st.markdown(
+        """
+1. **Input Dataset:** Data operasional turbin gas dari UCI (9 parameter sensor).
+2. **Preprocessing:** Pembersihan data dan pembagian dataset (Train, Validation, Test).
+3. **Seleksi Fitur (GA):** Memilih kombinasi sensor paling berpengaruh menggunakan Genetic Algorithm.
+4. **Optimasi Model (PSO):** Mencari *hyperparameter* terbaik untuk arsitektur Neural Network.
+5. **Prediksi (Neural Network):** Memprediksi nilai konsentrasi emisi CO dan NOx.
+6. **Keputusan (Fuzzy Mamdani):** Mengonversi hasil prediksi menjadi skor risiko dan status operasional turbin.
+        """
+    )
+
 
 # ==========================================
 # 2. DATASET EXPLORER (W12)
