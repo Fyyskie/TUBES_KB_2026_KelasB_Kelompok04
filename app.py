@@ -1,8 +1,16 @@
+import os
 import streamlit as st
 import pandas as pd
 import numpy as np
 import joblib
 import tensorflow as tf
+
+# Konfigurasi Halaman (wajib di paling atas)
+st.set_page_config(
+    page_title="Gas Turbine Emission Prediction - Kelompok 04",
+    page_icon="⚡",
+    layout="wide"
+)
 
 # --- FUNGSI FUZZY INFERENCE (MAMDANI) ---
 def trapmf(x, a, b, c, d):
@@ -62,19 +70,19 @@ def fuzzy_emission_decision(co_val, nox_val):
 
 @st.cache_resource
 def load_inference_artifacts():
-    model_pso    = tf.keras.models.load_model("W14_PSO_TUNING_KEL/pso_nn_model.h5", compile=False)
-    model_ga_pso = tf.keras.models.load_model("W14_PSO_TUNING_KEL/ga_pso_nn_model.h5", compile=False)
+    models = {
+        "PSO + NN (9 Fitur)": tf.keras.models.load_model("W14_PSO_TUNING_KEL/pso_nn_model.h5", compile=False),
+        "GA + PSO + NN (7 Fitur)": tf.keras.models.load_model("W14_PSO_TUNING_KEL/ga_pso_nn_model.h5", compile=False),
+    }
+    if os.path.exists("W15_FUZZY_INTEGRATION_KEL4/baseline_nn_model.h5"):
+        models["Baseline NN (9 Fitur)"] = tf.keras.models.load_model("W15_FUZZY_INTEGRATION_KEL4/baseline_nn_model.h5", compile=False)
+    if os.path.exists("W15_FUZZY_INTEGRATION_KEL4/ga_nn_model.h5"):
+        models["GA + NN (7 Fitur)"] = tf.keras.models.load_model("W15_FUZZY_INTEGRATION_KEL4/ga_nn_model.h5", compile=False)
+
     sc_all = joblib.load("W15_FUZZY_INTEGRATION_KEL4/scaler_X_all.pkl")
     sc_ga  = joblib.load("W15_FUZZY_INTEGRATION_KEL4/scaler_X_ga (2).pkl")
     sc_y   = joblib.load("W15_FUZZY_INTEGRATION_KEL4/scaler_y (1).pkl")
-    return model_pso, model_ga_pso, sc_all, sc_ga, sc_y
-
-# Konfigurasi Halaman
-st.set_page_config(
-    page_title="Gas Turbine Emission Prediction - Kelompok 04",
-    page_icon="⚡",
-    layout="wide"
-)
+    return models, sc_all, sc_ga, sc_y
 
 # --- CUSTOM CSS (TEMA DARK EMERALD / TRADEVISION) ---
 st.markdown("""
@@ -175,7 +183,7 @@ st.markdown("""
         color: #00E5B0 !important;
     }
 
-    /* PERBAIKAN KONTRAS: Kotak st.info, st.warning, st.success (Menu 3, 4, 6, 7, 8) */
+    /* PERBAIKAN KONTRAS: Kotak st.info, st.warning, st.success */
     [data-testid="stAlert"] {
         background-color: #0E1A26 !important;
         border: 1px solid rgba(0, 229, 176, 0.28) !important;
@@ -261,7 +269,7 @@ menu = st.sidebar.radio(
     label_visibility="collapsed"
 )
 
-# Kartu status AI di pojok kiri bawah (gaya TradeVision)
+# Kartu status AI di pojok kiri bawah
 st.sidebar.markdown("""
 <div style="
     background: linear-gradient(180deg, #0E1E2B 0%, #09131C 100%);
@@ -274,10 +282,10 @@ st.sidebar.markdown("""
         ● AI PIPELINE STATUS
     </div>
     <div style="color: #F8FAFC; font-weight: 700; font-size: 16px; margin-top: 4px; margin-bottom: 8px;">
-        WEEK 14 ACTIVE
+        FULL SYSTEM ACTIVE
     </div>
     <div style="color: #94A3B8; font-size: 12px; line-height: 1.5; margin-bottom: 12px;">
-        GA, PSO & 4 Model Pembanding siap diverifikasi. Fuzzy & Simulasi aktif di W15.
+        GA, PSO, 4 Model NN, Fuzzy Mamdani & Simulasi Real-Time siap digunakan.
     </div>
     <div style="
         background-color: rgba(0, 229, 176, 0.14);
@@ -476,20 +484,30 @@ elif menu == "4. PSO Optimization":
     )
 
 # ==========================================
-# 5. NEURAL NETWORK (W12)
+# 5. NEURAL NETWORK (REVISI: HIDDEN LAYERS + FORECASTING)
 # ==========================================
 elif menu == "5. Neural Network":
-    st.title("Baseline Neural Network (Progres Minggu 12)")
+    st.title("Arsitektur & Forecasting Neural Network")
 
-    st.subheader("1. Arsitektur Model Baseline")
-    st.code(
-        "Input Layer (9 Fitur Sensor)\n"
-        "  └── Dense(64, activation='relu')\n"
-        "  └── Dense(32, activation='relu')\n"
-        "  └── Dense(16, activation='relu')\n"
-        "  └── Output Layer: Dense(2, activation='linear') -> [CO, NOx]",
-        language="text"
-    )
+    st.subheader("1. Detail Arsitektur & Hidden Layers")
+    col_arch1, col_arch2 = st.columns(2)
+    with col_arch1:
+        st.code(
+            "Input Layer        : 9 Fitur Sensor (atau 7 Fitur GA)\n"
+            "Hidden Layer 1     : Dense(64, activation='relu')\n"
+            "Hidden Layer 2     : Dense(32, activation='relu')\n"
+            "Hidden Layer 3     : Dense(16, activation='relu')\n"
+            "Output Layer       : Dense(2, activation='linear') -> [CO, NOx]",
+            language="text"
+        )
+    with col_arch2:
+        df_layers = pd.DataFrame({
+            "Model": ["Baseline NN", "GA + NN", "PSO + NN", "GA + PSO + NN"],
+            "Input": ["9 Fitur", "7 Fitur", "9 Fitur", "7 Fitur"],
+            "Hidden Layers": ["64 → 32 → 16 (ReLU)", "64 → 32 → 16 (ReLU)", "110 → 47 (ReLU)", "65 → 36 (ReLU)"],
+            "Output": ["2 (CO, NOx)"] * 4
+        })
+        st.dataframe(df_layers, use_container_width=True, hide_index=True)
 
     st.subheader("2. Metrik Pengujian Baseline NN")
     m1, m2, m3, m4 = st.columns(4)
@@ -499,7 +517,33 @@ elif menu == "5. Neural Network":
     m4.metric("NOx R²", "0.8669")
 
     st.divider()
-    st.subheader("3. Kurva Training & Validation Loss")
+    st.subheader("3. Grafik Forecasting: Aktual (Sebelum NN) vs Prediksi (Setelah NN)")
+    models, sc_all, sc_ga, sc_y = load_inference_artifacts()
+    n_sample = st.slider("Jumlah Sampel Data Uji untuk Grafik:", 50, 300, 100, step=25)
+    df_sample = df.tail(n_sample).reset_index(drop=True)
+
+    all_cols = ['AT', 'AP', 'AH', 'AFDP', 'GTEP', 'TIT', 'TAT', 'TEY', 'CDP']
+    X_sample_s = sc_all.transform(df_sample[all_cols].values)
+    pred_nn = sc_y.inverse_transform(models["PSO + NN (9 Fitur)"].predict(X_sample_s, verbose=0))
+
+    c_co, c_nox = st.columns(2)
+    with c_co:
+        st.markdown("**Forecasting Emisi CO (mg/m³)**")
+        df_co_plot = pd.DataFrame({
+            "CO Aktual (Sebelum NN)": df_sample["CO"].values,
+            "CO Prediksi (Setelah NN)": pred_nn[:, 0]
+        })
+        st.line_chart(df_co_plot)
+    with c_nox:
+        st.markdown("**Forecasting Emisi NOx (mg/m³)**")
+        df_nox_plot = pd.DataFrame({
+            "NOx Aktual (Sebelum NN)": df_sample["NOX"].values,
+            "NOx Prediksi (Setelah NN)": pred_nn[:, 1]
+        })
+        st.line_chart(df_nox_plot)
+
+    st.divider()
+    st.subheader("4. Kurva Training & Validation Loss")
     st.image(
         "W12_EDA_BASELINE_NN_KEL4/basline_NN.png",
         caption="Kurva Loss Pelatihan Baseline NN (9 Fitur)",
@@ -507,7 +551,7 @@ elif menu == "5. Neural Network":
     )
 
 # ==========================================
-# 6. FUZZY INFERENCE (W15)
+# 6. FUZZY INFERENCE (REVISI: FORMULA INDEKS RISIKO)
 # ==========================================
 elif menu == "6. Fuzzy Inference":
     st.title("Fuzzy Inference System (FIS — Mamdani)")
@@ -524,7 +568,18 @@ elif menu == "6. Fuzzy Inference":
     )
 
     st.divider()
-    st.subheader("2. Rule Base (9 Aturan Mamdani)")
+    st.subheader("2. Formula Matematis Indeks Risiko Emisi (Mamdani)")
+    st.write("Perhitungan **Indeks Risiko Emisi ($Z^*$)** dilakukan melalui 3 tahap matematis:")
+    st.markdown("**a. Implikasi Aturan (Operator MIN):**")
+    st.latex(r"\alpha_k = \min\big(\mu_{\text{CO}}(x_{\text{CO}}),\; \mu_{\text{NOx}}(x_{\text{NOx}})\big)")
+    st.markdown("**b. Agregasi Output (Operator MAX):**")
+    st.latex(r"\mu_{\text{agg}}(z) = \max\Big(\min(\alpha_{\text{Aman}}, \mu_{\text{Aman}}(z)),\; \min(\alpha_{\text{Waspada}}, \mu_{\text{Waspada}}(z)),\; \min(\alpha_{\text{Bahaya}}, \mu_{\text{Bahaya}}(z))\Big)")
+    st.markdown("**c. Defuzzifikasi Centroid (Indeks Risiko Emisi, rentang 0–100):**")
+    st.latex(r"Z^* = \frac{\sum_{i=1}^{N} z_i \cdot \mu_{\text{agg}}(z_i)}{\sum_{i=1}^{N} \mu_{\text{agg}}(z_i)}")
+    st.info("**Kategori Keputusan:** $Z^* < 40$ = **AMAN (Normal)** | $40 \\le Z^* < 70$ = **WASPADA (Perlu Tuning)** | $Z^* \\ge 70$ = **BAHAYA (Kritis)**.")
+
+    st.divider()
+    st.subheader("3. Rule Base (9 Aturan Mamdani)")
     df_rules = pd.DataFrame({
         "Rule": [f"R{i}" for i in range(1, 10)],
         "CO": ["Rendah", "Rendah", "Rendah", "Sedang", "Sedang", "Sedang", "Tinggi", "Tinggi", "Tinggi"],
@@ -534,7 +589,7 @@ elif menu == "6. Fuzzy Inference":
     st.dataframe(df_rules, use_container_width=True, hide_index=True)
 
     st.divider()
-    st.subheader("3. Validasi Konsistensi Rule & Skenario Ekstrem")
+    st.subheader("4. Validasi Konsistensi Rule & Skenario Ekstrem")
     df_uji = pd.DataFrame({
         "Skenario": [
             "Skenario 1: Sangat Rendah (Ekstrem Aman)",
@@ -551,77 +606,87 @@ elif menu == "6. Fuzzy Inference":
     st.dataframe(df_uji, use_container_width=True, hide_index=True)
 
 # ==========================================
-# 7. PREDICTION / SIMULATION (LIVE INFERENCE)
+# 7. PREDICTION / SIMULATION (REVISI: 4 MODEL LENGKAP)
 # ==========================================
 elif menu == "7. Prediction / Simulation":
-    st.title("Simulasi & Prediksi Emisi Real-Time")
-    st.write("Pipeline *end-to-end*: **Input Sensor → Prediksi Neural Network → Keputusan Fuzzy Mamdani**.")
+    st.title("Simulasi & Prediksi Emisi Real-Time (4 Model)")
+    st.write("Pipeline *end-to-end*: **Input Sensor → Prediksi 4 Model NN → Keputusan Fuzzy Mamdani**.")
 
-    model_pso, model_ga_pso, sc_all, sc_ga, sc_y = load_inference_artifacts()
+    models, sc_all, sc_ga, sc_y = load_inference_artifacts()
 
     pilihan_model = st.selectbox(
         "Pilih Model Inference:",
-        ["PSO + NN (9 Fitur — Akurasi CO Terbaik)", "GA + PSO + NN (7 Fitur — Efisiensi Sensor)"]
+        [
+            "Baseline NN (9 Fitur)",
+            "GA + NN (7 Fitur)",
+            "PSO + NN (9 Fitur)",
+            "GA + PSO + NN (7 Fitur)"
+        ]
     )
 
-    tab_manual, tab_csv = st.tabs(["Input Manual Sensor", "Unggah File CSV (Batch)"])
+    if pilihan_model not in models:
+        st.warning(f"File model untuk **{pilihan_model}** belum diunggah ke folder `W15_FUZZY_INTEGRATION_KEL4/`. Unggah file `.h5`-nya terlebih dahulu.")
+    else:
+        model_aktif = models[pilihan_model]
+        pakai_9_fitur = "9 Fitur" in pilihan_model
 
-    with tab_manual:
-        c1, c2, c3 = st.columns(3)
-        AT   = c1.number_input("AT (Ambient Temp, °C)", value=float(df['AT'].mean()))
-        AP   = c2.number_input("AP (Ambient Pressure, mbar)", value=float(df['AP'].mean()))
-        AH   = c3.number_input("AH (Ambient Humidity, %)", value=float(df['AH'].mean()))
-        AFDP = c1.number_input("AFDP (Air Filter Diff Press)", value=float(df['AFDP'].mean()))
-        GTEP = c2.number_input("GTEP (Gas Turbine Exhaust Press)", value=float(df['GTEP'].mean()))
-        TIT  = c3.number_input("TIT (Turbine Inlet Temp, °C)", value=float(df['TIT'].mean()))
-        TAT  = c1.number_input("TAT (Turbine After Temp, °C)", value=float(df['TAT'].mean()))
-        TEY  = c2.number_input("TEY (Turbine Energy Yield)", value=float(df['TEY'].mean()))
-        CDP  = c3.number_input("CDP (Compressor Discharge Press)", value=float(df['CDP'].mean()))
+        tab_manual, tab_csv = st.tabs(["Input Manual Sensor", "Unggah File CSV (Batch)"])
 
-        if st.button("Jalankan Prediksi & Keputusan Fuzzy"):
-            if "9 Fitur" in pilihan_model:
-                X_in = sc_all.transform([[AT, AP, AH, AFDP, GTEP, TIT, TAT, TEY, CDP]])
-                pred_s = model_pso.predict(X_in, verbose=0)
-            else:
-                X_in = sc_ga.transform([[AT, AP, AH, AFDP, GTEP, TIT, TAT]])
-                pred_s = model_ga_pso.predict(X_in, verbose=0)
+        with tab_manual:
+            c1, c2, c3 = st.columns(3)
+            AT   = c1.number_input("AT (Ambient Temp, °C)", value=float(df['AT'].mean()))
+            AP   = c2.number_input("AP (Ambient Pressure, mbar)", value=float(df['AP'].mean()))
+            AH   = c3.number_input("AH (Ambient Humidity, %)", value=float(df['AH'].mean()))
+            AFDP = c1.number_input("AFDP (Air Filter Diff Press)", value=float(df['AFDP'].mean()))
+            GTEP = c2.number_input("GTEP (Gas Turbine Exhaust Press)", value=float(df['GTEP'].mean()))
+            TIT  = c3.number_input("TIT (Turbine Inlet Temp, °C)", value=float(df['TIT'].mean()))
+            TAT  = c1.number_input("TAT (Turbine After Temp, °C)", value=float(df['TAT'].mean()))
+            TEY  = c2.number_input("TEY (Turbine Energy Yield)", value=float(df['TEY'].mean()))
+            CDP  = c3.number_input("CDP (Compressor Discharge Press)", value=float(df['CDP'].mean()))
 
-            pred = sc_y.inverse_transform(pred_s)[0]
-            co_pred, nox_pred = float(pred[0]), float(pred[1])
-            skor, status, rek = fuzzy_emission_decision(co_pred, nox_pred)
+            if st.button("Jalankan Prediksi & Keputusan Fuzzy"):
+                if pakai_9_fitur:
+                    X_in = sc_all.transform([[AT, AP, AH, AFDP, GTEP, TIT, TAT, TEY, CDP]])
+                else:
+                    X_in = sc_ga.transform([[AT, AP, AH, AFDP, GTEP, TIT, TAT]])
 
-            st.divider()
-            r1, r2, r3 = st.columns(3)
-            r1.metric("Prediksi CO", f"{co_pred:.2f} mg/m³")
-            r2.metric("Prediksi NOx", f"{nox_pred:.2f} mg/m³")
-            r3.metric("Skor Risiko Fuzzy", f"{skor} / 100")
+                pred = sc_y.inverse_transform(model_aktif.predict(X_in, verbose=0))[0]
+                co_pred, nox_pred = float(pred[0]), float(pred[1])
+                skor, status, rek = fuzzy_emission_decision(co_pred, nox_pred)
 
-            if "AMAN" in status:
-                st.success(f"**Keputusan Fuzzy: {status}** — {rek}")
-            elif "WASPADA" in status:
-                st.warning(f"**Keputusan Fuzzy: {status}** — {rek}")
-            else:
-                st.error(f"**Keputusan Fuzzy: {status}** — {rek}")
+                st.divider()
+                r1, r2, r3 = st.columns(3)
+                r1.metric("Prediksi CO", f"{co_pred:.2f} mg/m³")
+                r2.metric("Prediksi NOx", f"{nox_pred:.2f} mg/m³")
+                r3.metric("Skor Risiko Fuzzy", f"{skor} / 100")
 
-    with tab_csv:
-        st.write("Unggah file CSV yang memiliki kolom sensor (`AT, AP, AH, AFDP, GTEP, TIT, TAT, TEY, CDP`).")
-        uploaded = st.file_uploader("Pilih file CSV", type=["csv"])
-        if uploaded is not None:
-            df_in = pd.read_csv(uploaded)
-            if "9 Fitur" in pilihan_model:
-                cols = ['AT', 'AP', 'AH', 'AFDP', 'GTEP', 'TIT', 'TAT', 'TEY', 'CDP']
-                pred_s = model_pso.predict(sc_all.transform(df_in[cols].values), verbose=0)
-            else:
-                cols = ['AT', 'AP', 'AH', 'AFDP', 'GTEP', 'TIT', 'TAT']
-                pred_s = model_ga_pso.predict(sc_ga.transform(df_in[cols].values), verbose=0)
+                if "AMAN" in status:
+                    st.success(f"**[{pilihan_model}] Keputusan Fuzzy: {status}** — {rek}")
+                elif "WASPADA" in status:
+                    st.warning(f"**[{pilihan_model}] Keputusan Fuzzy: {status}** — {rek}")
+                else:
+                    st.error(f"**[{pilihan_model}] Keputusan Fuzzy: {status}** — {rek}")
 
-            preds = sc_y.inverse_transform(pred_s)
-            df_in["Pred_CO"] = np.round(preds[:, 0], 2)
-            df_in["Pred_NOx"] = np.round(preds[:, 1], 2)
-            fuzzy_res = [fuzzy_emission_decision(c, n) for c, n in zip(preds[:, 0], preds[:, 1])]
-            df_in["Skor_Risiko"] = [r[0] for r in fuzzy_res]
-            df_in["Keputusan_Fuzzy"] = [r[1] for r in fuzzy_res]
-            st.dataframe(df_in.head(50), use_container_width=True)
+        with tab_csv:
+            st.write("Unggah file CSV yang memiliki kolom sensor (`AT, AP, AH, AFDP, GTEP, TIT, TAT, TEY, CDP`).")
+            uploaded = st.file_uploader("Pilih file CSV", type=["csv"])
+            if uploaded is not None:
+                df_in = pd.read_csv(uploaded)
+                if pakai_9_fitur:
+                    cols = ['AT', 'AP', 'AH', 'AFDP', 'GTEP', 'TIT', 'TAT', 'TEY', 'CDP']
+                    pred_s = model_aktif.predict(sc_all.transform(df_in[cols].values), verbose=0)
+                else:
+                    cols = ['AT', 'AP', 'AH', 'AFDP', 'GTEP', 'TIT', 'TAT']
+                    pred_s = model_aktif.predict(sc_ga.transform(df_in[cols].values), verbose=0)
+
+                preds = sc_y.inverse_transform(pred_s)
+                df_in["Pred_CO"] = np.round(preds[:, 0], 2)
+                df_in["Pred_NOx"] = np.round(preds[:, 1], 2)
+                fuzzy_res = [fuzzy_emission_decision(c, n) for c, n in zip(preds[:, 0], preds[:, 1])]
+                df_in["Skor_Risiko"] = [r[0] for r in fuzzy_res]
+                df_in["Keputusan_Fuzzy"] = [r[1] for r in fuzzy_res]
+                st.dataframe(df_in.head(50), use_container_width=True)
+
 # ==========================================
 # 8. MODEL COMPARISON (4 MODEL LENGKAP)
 # ==========================================
