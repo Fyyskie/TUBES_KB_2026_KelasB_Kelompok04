@@ -74,11 +74,10 @@ def load_inference_artifacts():
         "PSO + NN (9 Fitur)": tf.keras.models.load_model("W14_PSO_TUNING_KEL/pso_nn_model.h5", compile=False),
         "GA + PSO + NN (7 Fitur)": tf.keras.models.load_model("W14_PSO_TUNING_KEL/ga_pso_nn_model.h5", compile=False),
     }
-    if os.path.exists("W15_FUZZY_INTEGRATION_KEL4/baseline_nn_model.h5"):
-        models["Baseline NN (9 Fitur)"] = tf.keras.models.load_model("W15_FUZZY_INTEGRATION_KEL4/baseline_nn_model.h5", compile=False)
-    if os.path.exists("W15_FUZZY_INTEGRATION_KEL4/ga_nn_model.h5"):
-        models["GA + NN (7 Fitur)"] = tf.keras.models.load_model("W15_FUZZY_INTEGRATION_KEL4/ga_nn_model.h5", compile=False)
-
+    if os.path.exists("W15_FUZZY_INTEGRATION_KEL4/baseline_model.h5"):
+        models["Baseline NN (9 Fitur)"] = tf.keras.models.load_model("W15_FUZZY_INTEGRATION_KEL4/baseline_model.h5", compile=False)
+    if os.path.exists("W15_FUZZY_INTEGRATION_KEL4/ga_model.h5"):
+        models["GA + NN (7 Fitur)"] = tf.keras.models.load_model("W15_FUZZY_INTEGRATION_KEL4/ga_model.h5", compile=False)
     sc_all = joblib.load("W15_FUZZY_INTEGRATION_KEL4/scaler_X_all.pkl")
     sc_ga  = joblib.load("W15_FUZZY_INTEGRATION_KEL4/scaler_X_ga (2).pkl")
     sc_y   = joblib.load("W15_FUZZY_INTEGRATION_KEL4/scaler_y (1).pkl")
