@@ -516,6 +516,11 @@ elif menu == "5. Neural Network":
     m3.metric("NOx RMSE", "4.1992")
     m4.metric("NOx R²", "0.8669")
 
+    e1, e2, e3 = st.columns(3)
+    e1.metric("Val Loss (MSE)", "0.1697")
+    e2.metric("CO MSE (Test)", "1.3113")
+    e3.metric("NOx MSE (Test)", "17.6333")
+
     st.divider()
     st.subheader("3. Grafik Forecasting: Aktual (Sebelum NN) vs Prediksi (Setelah NN)")
     models, sc_all, sc_ga, sc_y = load_inference_artifacts()
